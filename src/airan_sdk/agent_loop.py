@@ -114,6 +114,18 @@ class AgentCodeletBackend:
         self.model_name = model_id
         self.backend = "hf_local"
 
+    @classmethod
+    def from_loaded_hf(
+        cls, tokenizer: Any, model: Any, model_name: str = "hf_custom"
+    ) -> "AgentCodeletBackend":
+        """Wrap an already-loaded HuggingFace (tokenizer, model), e.g., with LoRA adapters."""
+        inst = cls(backend="structured")
+        inst.backend = "hf_local"
+        inst._hf_tokenizer = tokenizer
+        inst._hf_model = model
+        inst.model_name = model_name
+        return inst
+
     def _build_messages(
         self,
         telemetry: RANTelemetry,
@@ -171,7 +183,7 @@ class AgentCodeletBackend:
             with torch.no_grad():
                 gen_ids = self._hf_model.generate(
                     **inputs,
-                    max_new_tokens=512,
+                    max_new_tokens=256,
                     do_sample=False,
                     pad_token_id=self._hf_tokenizer.eos_token_id,
                 )

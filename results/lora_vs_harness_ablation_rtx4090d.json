@@ -1,0 +1,271 @@
+{
+  "model_id": "Qwen/Qwen2.5-Coder-3B-Instruct",
+  "gpu": "NVIDIA GeForce RTX 4090 D (CUDA 13.0 MPS)",
+  "lora_config": {
+    "rank": 16,
+    "alpha": 32,
+    "targets": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj"
+    ]
+  },
+  "lora_training": {
+    "n_conversations": 197,
+    "epochs": 3,
+    "trainable_params": 7372800,
+    "epoch_losses": [
+      0.1059,
+      0.0366,
+      0.0262
+    ],
+    "train_time_sec": 150.71
+  },
+  "summary_all_20_scenarios": {
+    "Oracle-Optimum": {
+      "tti_violation_rate_pct": 0.0,
+      "max_p99_us": 477.2,
+      "urllc_sla_met_pct": 100.0,
+      "mean_ran_goodput_mbps": 324.8,
+      "mean_outage_free_qwen_tps": 12127.8,
+      "mean_synthesis_iters": 0.0,
+      "mean_llm_synthesis_ms": 0.0,
+      "oracle_optimality_ratio_pct": 100.0
+    },
+    "Static-MPS": {
+      "tti_violation_rate_pct": 0.0,
+      "max_p99_us": 467.1,
+      "urllc_sla_met_pct": 100.0,
+      "mean_ran_goodput_mbps": 330.3,
+      "mean_outage_free_qwen_tps": 3216.6,
+      "mean_synthesis_iters": 0.0,
+      "mean_llm_synthesis_ms": 0.0,
+      "oracle_optimality_ratio_pct": 41.8
+    },
+    "Base-Qwen (Unguarded)": {
+      "tti_violation_rate_pct": 77.25,
+      "max_p99_us": 742.4,
+      "urllc_sla_met_pct": 20.0,
+      "mean_ran_goodput_mbps": 40.0,
+      "mean_outage_free_qwen_tps": 2468.6,
+      "mean_synthesis_iters": 1.0,
+      "mean_llm_synthesis_ms": 2190.6,
+      "oracle_optimality_ratio_pct": 18.7
+    },
+    "Base-Qwen + Sandbox": {
+      "tti_violation_rate_pct": 77.8,
+      "max_p99_us": 744.5,
+      "urllc_sla_met_pct": 15.0,
+      "mean_ran_goodput_mbps": 39.7,
+      "mean_outage_free_qwen_tps": 1858.3,
+      "mean_synthesis_iters": 1.0,
+      "mean_llm_synthesis_ms": 2188.5,
+      "oracle_optimality_ratio_pct": 14.7
+    },
+    "Base-Qwen + HarnessRAN": {
+      "tti_violation_rate_pct": 0.0,
+      "max_p99_us": 467.0,
+      "urllc_sla_met_pct": 100.0,
+      "mean_ran_goodput_mbps": 326.8,
+      "mean_outage_free_qwen_tps": 5163.3,
+      "mean_synthesis_iters": 2.35,
+      "mean_llm_synthesis_ms": 5461.1,
+      "oracle_optimality_ratio_pct": 54.5
+    },
+    "LoRA-Qwen (Unguarded)": {
+      "tti_violation_rate_pct": 2.0,
+      "max_p99_us": 547.0,
+      "urllc_sla_met_pct": 20.0,
+      "mean_ran_goodput_mbps": 301.1,
+      "mean_outage_free_qwen_tps": 10065.9,
+      "mean_synthesis_iters": 1.0,
+      "mean_llm_synthesis_ms": 1599.6,
+      "oracle_optimality_ratio_pct": 83.7
+    },
+    "LoRA-Qwen + Sandbox": {
+      "tti_violation_rate_pct": 3.6,
+      "max_p99_us": 547.9,
+      "urllc_sla_met_pct": 80.0,
+      "mean_ran_goodput_mbps": 296.2,
+      "mean_outage_free_qwen_tps": 10261.4,
+      "mean_synthesis_iters": 1.8,
+      "mean_llm_synthesis_ms": 2888.9,
+      "oracle_optimality_ratio_pct": 86.4
+    },
+    "LoRA-Qwen + HarnessRAN": {
+      "tti_violation_rate_pct": 0.0,
+      "max_p99_us": 489.5,
+      "urllc_sla_met_pct": 100.0,
+      "mean_ran_goodput_mbps": 312.0,
+      "mean_outage_free_qwen_tps": 11826.8,
+      "mean_synthesis_iters": 2.5,
+      "mean_llm_synthesis_ms": 4029.6,
+      "oracle_optimality_ratio_pct": 97.7
+    }
+  },
+  "summary_15_standard_scenarios": {
+    "Oracle-Optimum": {
+      "tti_violation_rate_pct": 0.0,
+      "max_p99_us": 477.2,
+      "urllc_sla_met_pct": 100.0,
+      "mean_ran_goodput_mbps": 287.2,
+      "mean_outage_free_qwen_tps": 12531.1,
+      "mean_synthesis_iters": 0.0,
+      "mean_llm_synthesis_ms": 0.0,
+      "oracle_optimality_ratio_pct": 100.0
+    },
+    "Static-MPS": {
+      "tti_violation_rate_pct": 0.0,
+      "max_p99_us": 465.0,
+      "urllc_sla_met_pct": 100.0,
+      "mean_ran_goodput_mbps": 292.2,
+      "mean_outage_free_qwen_tps": 3202.4,
+      "mean_synthesis_iters": 0.0,
+      "mean_llm_synthesis_ms": 0.0,
+      "oracle_optimality_ratio_pct": 39.2
+    },
+    "Base-Qwen (Unguarded)": {
+      "tti_violation_rate_pct": 69.67,
+      "max_p99_us": 714.8,
+      "urllc_sla_met_pct": 26.7,
+      "mean_ran_goodput_mbps": 53.4,
+      "mean_outage_free_qwen_tps": 3291.4,
+      "mean_synthesis_iters": 1.0,
+      "mean_llm_synthesis_ms": 2191.5,
+      "oracle_optimality_ratio_pct": 24.9
+    },
+    "Base-Qwen + Sandbox": {
+      "tti_violation_rate_pct": 70.4,
+      "max_p99_us": 713.7,
+      "urllc_sla_met_pct": 20.0,
+      "mean_ran_goodput_mbps": 52.9,
+      "mean_outage_free_qwen_tps": 2477.7,
+      "mean_synthesis_iters": 1.0,
+      "mean_llm_synthesis_ms": 2189.2,
+      "oracle_optimality_ratio_pct": 19.5
+    },
+    "Base-Qwen + HarnessRAN": {
+      "tti_violation_rate_pct": 0.0,
+      "max_p99_us": 467.0,
+      "urllc_sla_met_pct": 100.0,
+      "mean_ran_goodput_mbps": 287.5,
+      "mean_outage_free_qwen_tps": 6123.3,
+      "mean_synthesis_iters": 2.33,
+      "mean_llm_synthesis_ms": 5519.2,
+      "oracle_optimality_ratio_pct": 58.2
+    },
+    "LoRA-Qwen (Unguarded)": {
+      "tti_violation_rate_pct": 1.13,
+      "max_p99_us": 529.5,
+      "urllc_sla_met_pct": 26.7,
+      "mean_ran_goodput_mbps": 271.3,
+      "mean_outage_free_qwen_tps": 11121.7,
+      "mean_synthesis_iters": 1.0,
+      "mean_llm_synthesis_ms": 1598.0,
+      "oracle_optimality_ratio_pct": 89.1
+    },
+    "LoRA-Qwen + Sandbox": {
+      "tti_violation_rate_pct": 2.4,
+      "max_p99_us": 531.5,
+      "urllc_sla_met_pct": 86.7,
+      "mean_ran_goodput_mbps": 266.5,
+      "mean_outage_free_qwen_tps": 11217.7,
+      "mean_synthesis_iters": 1.73,
+      "mean_llm_synthesis_ms": 2778.8,
+      "oracle_optimality_ratio_pct": 90.4
+    },
+    "LoRA-Qwen + HarnessRAN": {
+      "tti_violation_rate_pct": 0.0,
+      "max_p99_us": 489.5,
+      "urllc_sla_met_pct": 100.0,
+      "mean_ran_goodput_mbps": 277.2,
+      "mean_outage_free_qwen_tps": 12132.1,
+      "mean_synthesis_iters": 2.47,
+      "mean_llm_synthesis_ms": 3971.5,
+      "oracle_optimality_ratio_pct": 97.1
+    }
+  },
+  "summary_5_unseen_ood_scenarios": {
+    "Oracle-Optimum": {
+      "tti_violation_rate_pct": 0.0,
+      "max_p99_us": 462.0,
+      "urllc_sla_met_pct": 100.0,
+      "mean_ran_goodput_mbps": 437.5,
+      "mean_outage_free_qwen_tps": 10918.0,
+      "mean_synthesis_iters": 0.0,
+      "mean_llm_synthesis_ms": 0.0,
+      "oracle_optimality_ratio_pct": 100.0
+    },
+    "Static-MPS": {
+      "tti_violation_rate_pct": 0.0,
+      "max_p99_us": 467.1,
+      "urllc_sla_met_pct": 100.0,
+      "mean_ran_goodput_mbps": 444.8,
+      "mean_outage_free_qwen_tps": 3259.2,
+      "mean_synthesis_iters": 0.0,
+      "mean_llm_synthesis_ms": 0.0,
+      "oracle_optimality_ratio_pct": 49.7
+    },
+    "Base-Qwen (Unguarded)": {
+      "tti_violation_rate_pct": 100.0,
+      "max_p99_us": 742.4,
+      "urllc_sla_met_pct": 0.0,
+      "mean_ran_goodput_mbps": 0.0,
+      "mean_outage_free_qwen_tps": 0.0,
+      "mean_synthesis_iters": 1.0,
+      "mean_llm_synthesis_ms": 2188.0,
+      "oracle_optimality_ratio_pct": 0.0
+    },
+    "Base-Qwen + Sandbox": {
+      "tti_violation_rate_pct": 100.0,
+      "max_p99_us": 744.5,
+      "urllc_sla_met_pct": 0.0,
+      "mean_ran_goodput_mbps": 0.0,
+      "mean_outage_free_qwen_tps": 0.0,
+      "mean_synthesis_iters": 1.0,
+      "mean_llm_synthesis_ms": 2186.2,
+      "oracle_optimality_ratio_pct": 0.0
+    },
+    "Base-Qwen + HarnessRAN": {
+      "tti_violation_rate_pct": 0.0,
+      "max_p99_us": 365.6,
+      "urllc_sla_met_pct": 100.0,
+      "mean_ran_goodput_mbps": 444.8,
+      "mean_outage_free_qwen_tps": 2283.4,
+      "mean_synthesis_iters": 2.4,
+      "mean_llm_synthesis_ms": 5287.0,
+      "oracle_optimality_ratio_pct": 43.2
+    },
+    "LoRA-Qwen (Unguarded)": {
+      "tti_violation_rate_pct": 4.6,
+      "max_p99_us": 547.0,
+      "urllc_sla_met_pct": 0.0,
+      "mean_ran_goodput_mbps": 390.3,
+      "mean_outage_free_qwen_tps": 6898.3,
+      "mean_synthesis_iters": 1.0,
+      "mean_llm_synthesis_ms": 1604.3,
+      "oracle_optimality_ratio_pct": 67.3
+    },
+    "LoRA-Qwen + Sandbox": {
+      "tti_violation_rate_pct": 7.2,
+      "max_p99_us": 547.9,
+      "urllc_sla_met_pct": 60.0,
+      "mean_ran_goodput_mbps": 385.1,
+      "mean_outage_free_qwen_tps": 7392.5,
+      "mean_synthesis_iters": 2.0,
+      "mean_llm_synthesis_ms": 3219.3,
+      "oracle_optimality_ratio_pct": 73.9
+    },
+    "LoRA-Qwen + HarnessRAN": {
+      "tti_violation_rate_pct": 0.0,
+      "max_p99_us": 478.0,
+      "urllc_sla_met_pct": 100.0,
+      "mean_ran_goodput_mbps": 416.5,
+      "mean_outage_free_qwen_tps": 10910.9,
+      "mean_synthesis_iters": 2.6,
+      "mean_llm_synthesis_ms": 4203.9,
+      "oracle_optimality_ratio_pct": 99.3
+    }
+  }
+}

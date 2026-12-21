@@ -122,10 +122,10 @@ class ShadowTwinSandbox:
             est_urllc_mbps = self._estimate_slice_throughput_mbps(
                 urllc_prbs, min(action.max_mcs, urllc.suggested_mcs)
             )
-            if est_urllc_mbps < 0.90 * urllc.sla_mbps:
+            if est_urllc_mbps < 0.98 * urllc.sla_mbps:
                 errors.append(
                     f"Shadow twin detected URLLC SLA starvation: {est_urllc_mbps:.1f} Mbps < "
-                    f"90% of {urllc.sla_mbps:.1f} Mbps target."
+                    f"98% of {urllc.sla_mbps:.1f} Mbps target."
                 )
 
         sim_metrics: Dict[str, float] = {}

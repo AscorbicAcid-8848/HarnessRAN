@@ -58,7 +58,7 @@ def run_real_qwen_edge_ai_worker(stop_file: str, stats_file: str, batch_size: in
     vocab_sz = int(model.config.vocab_size)
     seq_len = 64  # Mixed prefill/chunked-decode continuous batching step
 
-    b = max(1, min(16, int(batch_size) // 2 if batch_size > 4 else int(batch_size)))
+    b = max(1, min(24, int(batch_size) // 2 if batch_size > 4 else int(batch_size)))
     input_ids = torch.randint(10, vocab_sz - 10, (b, seq_len), device="cuda:0", dtype=torch.long)
 
     # Warmup real Qwen2.5 FP16 CUDA kernels

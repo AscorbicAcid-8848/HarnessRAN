@@ -84,18 +84,23 @@ Evaluated across **336 multi-process CUDA MPS contention configurations** ($67{,
   <img src="results/figures/fig4_transient_zoom_and_cumtokens.png" alt="Sub-ms Transient Burst Recovery and Cumulative Outage-Free LLM Yield" width="95%"/>
 </p>
 
-### Zero-Shot Pretrained LLM Validation (`Qwen/Qwen2.5-Coder-3B-Instruct`, No Fine-Tuning)
+### Pretrained vs. LoRA-Finetuned LLM $\times$ Guardrail Ablation (`Qwen/Qwen2.5-Coder-3B-Instruct`)
 
-To verify that `HarnessRAN` requires **zero domain fine-tuning** and outperforms both classical closed-loop feedback (`Reactive-AIMD`) and unguarded/sandboxed LLM agents, [`experiments/eval_real_qwen_agent.py`](experiments/eval_real_qwen_agent.py) deploys off-the-shelf **`Qwen/Qwen2.5-Coder-3B-Instruct` (FP16)** locally on the RTX 4090 D for *both* northbound Python codelet synthesis and southbound CUDA MPS co-located inference ([`results/real_qwen25_coder_eval_rtx4090d.json`](results/real_qwen25_coder_eval_rtx4090d.json)):
+To evaluate both **zero-shot pretrained deployment** and **whether LoRA fine-tuning can replace or synergize with `HarnessRAN`**, [`experiments/eval_lora_vs_harness.py`](experiments/eval_lora_vs_harness.py) trains a rank-16 LoRA adapter (`7.37M` trainable params) on historical normal-load trajectories and benchmarks all **`2 × 3` (`Base` / `LoRA` $\times$ `Unguarded` / `Sandbox` / `HarnessRAN`)** permutations plus classical baselines across **20 scenarios** (15 standard 5-regime scenarios + 5 unseen Out-of-Distribution channel-fade & heavy-AI surge scenarios; [`results/lora_vs_harness_ablation_rtx4090d.json`](results/lora_vs_harness_ablation_rtx4090d.json)):
 
-| Controller / Baseline | 1st-Shot Valid Python (%) | L1 TTI Violation Rate (%) | Max `p99` Latency ($\mu\text{s}$) | URLLC SLA Met (%) | Mean RAN Goodput (Mbps) | Outage-Free Real Qwen2.5 TPS (`tok/s`) |
+| Controller / Permutation | L1 TTI Violation Rate (%) | Max `p99` Latency ($\mu\text{s}$) | URLLC SLA Met (%) | Mean RAN Goodput (Mbps) | Outage-Free Real Qwen2.5 TPS (`tok/s`) | Utility vs. `Oracle` (%) |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `Static-MPS` ($\alpha_{\mathrm{L1}}=85\%$) | — | `0.20%` | `620.0` | `93.3%` | `292.2` | `2,985.2` (`1.00x`) |
-| `Reactive-AIMD` (Closed-Loop Feedback) | — | `15.73%` | `719.9` | `80.0%` | `255.5` | `4,112.5` *(Transient Outages)* |
-| `Unguarded-Qwen` (`Qwen2.5-Coder-3B`) | `100.0%` | `69.33%` | `2,408.7` | `26.7%` | `53.4` | `3,291.2` *(RAN Outage)* |
-| `Sandbox-Qwen` (AST + Functional Sim) | `100.0%` | `69.13%` | `925.8` | `26.7%` | `53.4` | `3,291.2` *(RAN Outage)* |
-| **`HarnessRAN-Qwen` (Ours, Zero-Shot)** | **`100.0%`** | **`0.00%`** | **`473.1`** | **`100.0%`** | **`288.7`** | **`6,042.4` (`2.02x` Static / `+46.9%` AIMD)** |
-| `Oracle-Optimum` *(Offline Grid Upper Bound)* | — | `0.00%` | `476.2` | `100.0%` | `287.2` | `12,539.7` |
+| `Static-MPS` ($\alpha_{\mathrm{L1}}=85\%$) | `0.00%` | `467.1` | `100.0%` | `330.3` | `3,216.6` (`1.00x`) | `41.8%` |
+| `Reactive-AIMD` (Closed-Loop Feedback)* | `15.73%` | `719.9` | `80.0%` | `255.5` | `4,112.5` *(Transient Outages)* | `42.9%` |
+| `Base-Qwen (Unguarded)` | `77.25%` | `742.4` | `20.0%` | `40.0` | `2,468.6` *(RAN Outage)* | `18.7%` |
+| `Base-Qwen + Sandbox` | `77.80%` | `744.5` | `15.0%` | `39.7` | `1,858.3` *(RAN Outage)* | `14.7%` |
+| **`Base-Qwen + HarnessRAN` (Zero-Shot)** | **`0.00%`** | **`467.0`** | **`100.0%`** | **`326.8`** | **`5,163.3` (`1.61x` Static)** | **`54.5%`** |
+| `LoRA-Qwen (Unguarded)` *(Fine-Tuned Only)* | `2.00%` (`4.6%` OOD) | `547.0` | `20.0%` (`0%` OOD) | `301.1` | `10,065.9` *(OOD Violations)* | `83.7%` |
+| `LoRA-Qwen + Sandbox` | `3.60%` (`7.2%` OOD) | `547.9` | `80.0%` (`60%` OOD) | `296.2` | `10,261.4` *(OOD Violations)* | `86.4%` |
+| **`LoRA-Qwen + HarnessRAN` (Synergy)** | **`0.00%` (`0.0%` OOD)** | **`489.5`** | **`100.0%` (`100%` OOD)** | **`312.0`** | **`11,826.8` (`3.68x` Static / `+129%` vs Base+Harness)** | **`97.7%`** |
+| `Oracle-Optimum` *(Offline Grid Upper Bound)* | `0.00%` | `477.2` | `100.0%` | `324.8` | `12,127.8` | `100.0%` |
+
+*\*`Reactive-AIMD` evaluated on the 15-scenario sequential trace ([`results/real_qwen25_coder_eval_rtx4090d.json`](results/real_qwen25_coder_eval_rtx4090d.json)).*
 
 ### Reproduce Hardware Experiments on a CUDA MPS Linux Node
 
@@ -110,8 +115,9 @@ PYTHONPATH=.:src python experiments/fit_envelope.py
 PYTHONPATH=.:src python experiments/run_dense_timeseries.py
 PYTHONPATH=.:src python experiments/plot_rich_wcl_figs.py
 
-# 4. Run zero-shot local Qwen/Qwen2.5-Coder-3B-Instruct 6-algorithm evaluation (via HuggingFace / hf-mirror)
+# 4. Run zero-shot Qwen2.5-Coder-3B vs Reactive-AIMD & 2x3 LoRA-vs-HarnessRAN factorial MPS benchmarks
 HF_ENDPOINT=https://hf-mirror.com PYTHONPATH=.:src python experiments/eval_real_qwen_agent.py
+HF_ENDPOINT=https://hf-mirror.com PYTHONPATH=.:src python experiments/eval_lora_vs_harness.py
 ```
 
 ---
