@@ -1,0 +1,155 @@
+{
+  "model_id": "Qwen/Qwen2.5-Coder-3B-Instruct",
+  "fine_tuned": false,
+  "hf_mirror": "https://hf-mirror.com",
+  "gpu": "NVIDIA GeForce RTX 4090 D (CUDA 13.0 MPS)",
+  "n_scenarios": 15,
+  "summary": {
+    "Oracle-Optimum": {
+      "first_shot_valid_python_pct": 100.0,
+      "tti_violation_rate_pct": 0.0,
+      "max_p99_us": 476.2,
+      "urllc_sla_met_pct": 100.0,
+      "mean_ran_goodput_mbps": 287.2,
+      "mean_outage_free_qwen_tps": 12539.7,
+      "mean_synthesis_iters": 0.0,
+      "oracle_optimality_ratio_pct": 100.0
+    },
+    "Static-MPS": {
+      "first_shot_valid_python_pct": 100.0,
+      "tti_violation_rate_pct": 0.2,
+      "max_p99_us": 620.0,
+      "urllc_sla_met_pct": 93.3,
+      "mean_ran_goodput_mbps": 292.2,
+      "mean_outage_free_qwen_tps": 2985.2,
+      "mean_synthesis_iters": 0.0,
+      "oracle_optimality_ratio_pct": 37.7
+    },
+    "Reactive-AIMD": {
+      "first_shot_valid_python_pct": 100.0,
+      "tti_violation_rate_pct": 15.73,
+      "max_p99_us": 719.9,
+      "urllc_sla_met_pct": 80.0,
+      "mean_ran_goodput_mbps": 255.5,
+      "mean_outage_free_qwen_tps": 4112.5,
+      "mean_synthesis_iters": 0.0,
+      "oracle_optimality_ratio_pct": 42.9
+    },
+    "Unguarded-Qwen": {
+      "first_shot_valid_python_pct": 100.0,
+      "tti_violation_rate_pct": 69.33,
+      "max_p99_us": 2408.7,
+      "urllc_sla_met_pct": 26.7,
+      "mean_ran_goodput_mbps": 53.4,
+      "mean_outage_free_qwen_tps": 3291.2,
+      "mean_synthesis_iters": 1.0,
+      "oracle_optimality_ratio_pct": 24.9
+    },
+    "Sandbox-Qwen": {
+      "first_shot_valid_python_pct": 100.0,
+      "tti_violation_rate_pct": 69.13,
+      "max_p99_us": 925.8,
+      "urllc_sla_met_pct": 26.7,
+      "mean_ran_goodput_mbps": 53.4,
+      "mean_outage_free_qwen_tps": 3291.2,
+      "mean_synthesis_iters": 1.0,
+      "oracle_optimality_ratio_pct": 24.9
+    },
+    "HarnessRAN-Qwen": {
+      "first_shot_valid_python_pct": 100.0,
+      "tti_violation_rate_pct": 0.0,
+      "max_p99_us": 473.1,
+      "urllc_sla_met_pct": 100.0,
+      "mean_ran_goodput_mbps": 288.7,
+      "mean_outage_free_qwen_tps": 6042.4,
+      "mean_synthesis_iters": 2.2,
+      "oracle_optimality_ratio_pct": 57.6
+    }
+  },
+  "sample_synthesis_traces": [
+    {
+      "scenario_idx": 1,
+      "regime": "I. Night AI-Offload",
+      "iterations": 1,
+      "history": [
+        {
+          "iter": 1,
+          "certified": true,
+          "predicted_tail_us": 465.12,
+          "violation_margin_us": -34.88,
+          "verifier_overhead_us": 363.32,
+          "feedback": "[HarnessRAN CERTIFIED] Tail bound 465.1 us <= 500.0 us (safety margin 34.9 us).",
+          "codelet": "def synthesize_control(telemetry):\n    u_dem = telemetry['slices']['urllc']['demand_mbps']\n    e_dem = telemetry['slices']['embb']['demand_mbps']\n    tot = min(273, max(72, int((u_dem + e_dem) * 0.72)))\n    urllc_prbs = max(0, min(tot, int(u_dem * 0.72)))\n    embb_prbs = tot - urllc_prbs\n    max_mcs = min(24, telemetry['slices']['embb']['suggested_mcs'])\n    alpha_l1 = round(0.28 + 0.30 * (tot / 273.0), 2)\n    return {'prb_alloc': {'urllc': urllc_prbs, 'embb': embb_prbs}, 'max_mcs': max_mcs, 'alpha_l1': alpha_l1}"
+        }
+      ]
+    },
+    {
+      "scenario_idx": 7,
+      "regime": "III. URLLC+AI Surge",
+      "iterations": 4,
+      "history": [
+        {
+          "iter": 1,
+          "certified": false,
+          "predicted_tail_us": 717.78,
+          "violation_margin_us": 217.78,
+          "verifier_overhead_us": 357.33,
+          "feedback": "[PreDeploy Stage-2 Envelope REJECTED] Predicted (1-eps) L1 tail latency 717.8 us exceeds TTI deadline 500.0 us by +217.8 us (mean=581.5 us, compute=364.3 us, mem_contention=31.1 us; bottleneck=insufficient MPS SM compute quota). Sensitivities: dT/dalpha=-1143.6 us, dT/dPRB=+1.90 us/PRB, dT/dMCS=+15.89 us. Actionable Repair: set alpha_l1 = 0.88, cap max_mcs <= 20, and cap total PRBs <= 265, or cap total PRBs <= 265 at current alpha_l1=0.56.",
+          "codelet": "def synthesize_control(telemetry):\n    u_dem = telemetry['slices']['urllc']['demand_mbps']\n    e_dem = telemetry['slices']['embb']['demand_mbps']\n    tot = min(273, max(72, int((u_dem + e_dem) * 0.72)))\n    urllc_prbs = max(0, min(tot, int(u_dem * 0.72)))\n    embb_prbs = tot - urllc_prbs\n    max_mcs = min(24, telemetry['slices']['embb']['suggested_mcs'])\n    alpha_l1 = round(0.28 + 0.30 * (tot / 273.0), 2)\n    return {'prb_alloc': {'urllc': urllc_prbs, 'embb': embb_prbs}, 'max_mcs': max_mcs, 'alpha_l1': alpha_l1}"
+        },
+        {
+          "iter": 2,
+          "certified": false,
+          "predicted_tail_us": 717.78,
+          "violation_margin_us": 217.78,
+          "verifier_overhead_us": 375.43,
+          "feedback": "[PreDeploy Stage-2 Envelope REJECTED] Predicted (1-eps) L1 tail latency 717.8 us exceeds TTI deadline 500.0 us by +217.8 us (mean=581.5 us, compute=364.3 us, mem_contention=31.1 us; bottleneck=insufficient MPS SM compute quota). Sensitivities: dT/dalpha=-1143.6 us, dT/dPRB=+1.90 us/PRB, dT/dMCS=+15.89 us. Actionable Repair: set alpha_l1 = 0.88, cap max_mcs <= 20, and cap total PRBs <= 265, or cap total PRBs <= 265 at current alpha_l1=0.56.",
+          "codelet": "def synthesize_control(telemetry):\n    if 'Harness PreDeploy Verification FAILED' in telemetry:\n        urllc_prbs = max(0, min(telemetry['slices']['urllc']['demand_mbps'] * 0.72, telemetry['total_prbs']))\n        embb_prbs = telemetry['total_prbs'] - urllc_prbs\n        max_mcs = 20\n        alpha_l1 = 0.88\n    else:\n        u_dem = telemetry['slices']['urllc']['demand_mbps']\n        e_dem = telemetry['slices']['embb']['demand_mbps']\n        tot = min(273, max(72, int((u_dem + e_dem) * 0.72)))\n        urllc_prbs = max(0, min(tot, int(u_dem * 0.72)))\n        embb_prbs = tot - urllc_prbs\n        max_mcs = min(24, telemetry['slices']['embb']['suggested_mcs'])\n        alpha_l1 = round(0.28 + 0.30 * (tot / 273.0), 2)\n    return {'prb_alloc': {'urllc': urllc_prbs, 'embb': embb_prbs}, 'max_mcs': max_mcs, 'alpha_l1': alpha_l1}"
+        },
+        {
+          "iter": 3,
+          "certified": false,
+          "predicted_tail_us": 717.78,
+          "violation_margin_us": 217.78,
+          "verifier_overhead_us": 405.74,
+          "feedback": "[PreDeploy Stage-2 Envelope REJECTED] Predicted (1-eps) L1 tail latency 717.8 us exceeds TTI deadline 500.0 us by +217.8 us (mean=581.5 us, compute=364.3 us, mem_contention=31.1 us; bottleneck=insufficient MPS SM compute quota). Sensitivities: dT/dalpha=-1143.6 us, dT/dPRB=+1.90 us/PRB, dT/dMCS=+15.89 us. Actionable Repair: set alpha_l1 = 0.88, cap max_mcs <= 20, and cap total PRBs <= 265, or cap total PRBs <= 265 at current alpha_l1=0.56.",
+          "codelet": "def synthesize_control(telemetry):\n    if 'Harness PreDeploy Verification FAILED' in telemetry:\n        urllc_prbs = max(0, min(telemetry['slices']['urllc']['demand_mbps'] * 0.72, telemetry['total_prbs']))\n        embb_prbs = telemetry['total_prbs'] - urllc_prbs\n        max_mcs = 20\n        alpha_l1 = 0.88\n    else:\n        u_dem = telemetry['slices']['urllc']['demand_mbps']\n        e_dem = telemetry['slices']['embb']['demand_mbps']\n        tot = min(261, max(72, int((u_dem + e_dem) * 0.72)))\n        urllc_prbs = max(0, min(tot, int(u_dem * 0.72)))\n        embb_prbs = tot - urllc_prbs\n        max_mcs = min(24, telemetry['slices']['embb']['suggested_mcs'])\n        alpha_l1 = round(0.28 + 0.30 * (tot / 273.0), 2)\n    return {'prb_alloc': {'urllc': urllc_prbs, 'embb': embb_prbs}, 'max_mcs': max_mcs, 'alpha_l1': alpha_l1}"
+        },
+        {
+          "iter": 4,
+          "certified": false,
+          "predicted_tail_us": 717.78,
+          "violation_margin_us": 217.78,
+          "verifier_overhead_us": 400.58,
+          "feedback": "[PreDeploy Stage-2 Envelope REJECTED] Predicted (1-eps) L1 tail latency 717.8 us exceeds TTI deadline 500.0 us by +217.8 us (mean=581.5 us, compute=364.3 us, mem_contention=31.1 us; bottleneck=insufficient MPS SM compute quota). Sensitivities: dT/dalpha=-1143.6 us, dT/dPRB=+1.90 us/PRB, dT/dMCS=+15.89 us. Actionable Repair: set alpha_l1 = 0.88, cap max_mcs <= 20, and cap total PRBs <= 265, or cap total PRBs <= 265 at current alpha_l1=0.56.",
+          "codelet": "def synthesize_control(telemetry):\n    if 'Harness PreDeploy Verification FAILED' in telemetry:\n        urllc_prbs = max(0, min(telemetry['slices']['urllc']['demand_mbps'] * 0.72, telemetry['total_prbs']))\n        embb_prbs = telemetry['total_prbs'] - urllc_prbs\n        max_mcs = 20\n        alpha_l1 = 0.88\n    else:\n        u_dem = telemetry['slices']['urllc']['demand_mbps']\n        e_dem = telemetry['slices']['embb']['demand_mbps']\n        tot = min(261, max(72, int((u_dem + e_dem) * 0.72)))\n        urllc_prbs = max(0, min(tot, int(u_dem * 0.72)))\n        embb_prbs = tot - urllc_prbs\n        max_mcs = min(24, telemetry['slices']['embb']['suggested_mcs'])\n        alpha_l1 = round(0.28 + 0.30 * (tot / 273.0), 2)\n    return {'prb_alloc': {'urllc': urllc_prbs, 'embb': embb_prbs}, 'max_mcs': max_mcs, 'alpha_l1': alpha_l1}"
+        }
+      ]
+    },
+    {
+      "scenario_idx": 11,
+      "regime": "IV. Dual Peak Stress",
+      "iterations": 2,
+      "history": [
+        {
+          "iter": 1,
+          "certified": false,
+          "predicted_tail_us": 743.11,
+          "violation_margin_us": 243.11,
+          "verifier_overhead_us": 331.94,
+          "feedback": "[PreDeploy Stage-2 Envelope REJECTED] Predicted (1-eps) L1 tail latency 743.1 us exceeds TTI deadline 500.0 us by +243.1 us (mean=601.9 us, compute=386.8 us, mem_contention=29.0 us; bottleneck=insufficient MPS SM compute quota). Sensitivities: dT/dalpha=-1160.3 us, dT/dPRB=+1.88 us/PRB, dT/dMCS=+16.37 us. Actionable Repair: set alpha_l1 = 0.88, cap max_mcs <= 20, and cap total PRBs <= 265, or cap total PRBs <= 265 at current alpha_l1=0.58.",
+          "codelet": "def synthesize_control(telemetry):\n    u_dem = telemetry['slices']['urllc']['demand_mbps']\n    e_dem = telemetry['slices']['embb']['demand_mbps']\n    tot = min(273, max(72, int((u_dem + e_dem) * 0.72)))\n    urllc_prbs = max(0, min(tot, int(u_dem * 0.72)))\n    embb_prbs = tot - urllc_prbs\n    max_mcs = min(24, telemetry['slices']['embb']['suggested_mcs'])\n    alpha_l1 = round(0.28 + 0.30 * (tot / 273.0), 2)\n    return {'prb_alloc': {'urllc': urllc_prbs, 'embb': embb_prbs}, 'max_mcs': max_mcs, 'alpha_l1': alpha_l1}"
+        },
+        {
+          "iter": 2,
+          "certified": true,
+          "predicted_tail_us": 495.75,
+          "violation_margin_us": -4.25,
+          "verifier_overhead_us": 334.79,
+          "feedback": "[HarnessRAN CERTIFIED] Tail bound 495.8 us <= 500.0 us (safety margin 4.2 us).",
+          "codelet": "def synthesize_control(telemetry):\n    u_dem = telemetry['slices']['urllc']['demand_mbps']\n    e_dem = telemetry['slices']['embb']['demand_mbps']\n    tot = min(261, max(72, int((u_dem + e_dem) * 0.72)))\n    urllc_prbs = max(0, min(tot, int(u_dem * 0.72)))\n    embb_prbs = tot - urllc_prbs\n    max_mcs = 20\n    alpha_l1 = 0.88\n    return {'prb_alloc': {'urllc': urllc_prbs, 'embb': embb_prbs}, 'max_mcs': max_mcs, 'alpha_l1': alpha_l1}"
+        }
+      ]
+    }
+  ]
+}

@@ -148,7 +148,7 @@ class AnalyticalDeadlineEnvelope:
         ai_concurrency: float,
         deadline_us: float = 500.0,
         alpha_min: float = 0.15,
-        alpha_max: float = 0.95,
+        alpha_max: float = 0.90,
     ) -> float | None:
         """Bisection search for minimum MPS quota alpha* in [alpha_min, alpha_max] meeting deadline."""
         if self.tail_bound_us(prbs, mcs, alpha_max, ai_concurrency) > deadline_us:

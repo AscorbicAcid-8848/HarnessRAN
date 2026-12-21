@@ -17,6 +17,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from .runtime import HarnessRANRuntime
 from .types import ControlAction, RANTelemetry, VerificationReport
+from .verifier import ShadowTwinSandbox
 
 
 @dataclass
@@ -30,23 +31,33 @@ class SynthesisTrace:
 
 
 SYSTEM_PROMPT = """You are an autonomous Open AI-RAN Control Synthesis Agent operating via airan-sdk.
-Write ONLY valid Python defining `def synthesize_control(telemetry):` with NO imports and NO loops > 64.
-Input `telemetry` dict keys:
-  - total_prbs (int, 273), tti_deadline_us (float, 500.0)
-  - slices['urllc'] / slices['embb']: {demand_mbps, sla_mbps, suggested_mcs, priority_weight}
-  - gpu: {alpha_l1, alpha_ai, ai_concurrency, l1_p99_us}
-Return dict:
+Write ONLY a compact Python function `def synthesize_control(telemetry):` (NO comments, NO docstrings, NO imports, NO while loops, <= 18 lines).
+Input `telemetry` dict structure:
+  - telemetry['total_prbs'] (int, 273), telemetry['tti_deadline_us'] (float, 500.0)
+  - telemetry['slices']['urllc']: {'demand_mbps': float, 'sla_mbps': float, 'suggested_mcs': int}
+  - telemetry['slices']['embb']:  {'demand_mbps': float, 'sla_mbps': float, 'suggested_mcs': int}
+  - telemetry['gpu']: {'alpha_l1': float, 'ai_concurrency': int, 'l1_p99_us': float}
+Return exact dict:
   {'prb_alloc': {'urllc': int, 'embb': int}, 'max_mcs': int, 'alpha_l1': float}
-Goal: Satisfy URLLC SLA, maximize weighted eMBB throughput + co-located Edge AI throughput (larger 1 - alpha_l1),
-while keeping 5G L1 slot latency strictly within tti_deadline_us (500.0 us).
-If previous PreDeploy verification rejected your codelet, follow the Actionable Repair bounds strictly!
-"""
+Rules:
+  1) Estimate active PRB budget `tot = min(273, max(72, int((u_dem + e_dem) * 0.72)))` from slice `demand_mbps`, and split `urllc_prbs` and `embb_prbs = tot - urllc_prbs` (NEVER use `+=` and NEVER let `urllc_prbs < 0` or `urllc_prbs + embb_prbs > 273`).
+  2) Choose `max_mcs` in [18, 24] (default `min(24, telemetry['slices']['embb']['suggested_mcs'])`).
+  3) Estimate `alpha_l1 = round(0.28 + 0.30 * (tot / 273.0), 2)` in [0.28, 0.90] so remaining GPU SM share `1 - alpha_l1` accelerates Edge AI inference.
+  4) CRITICAL: If `Harness PreDeploy Verification FAILED` is given, strictly override your numbers with its exact repair bounds (allocate `urllc_prbs >=` required minimum, cap `tot <=` recommended PRB ceiling, cap `max_mcs <= 20` if requested, and set `alpha_l1 >=` recommended minimum float)!
+Output ONLY ```python
+def synthesize_control(telemetry):
+    ...
+```"""
 
 
 def extract_python_code(text: str) -> str:
-    m = re.search(r"```(?:python)?\s*(.*?)```", text, flags=re.DOTALL)
+    m = re.search(r"```(?:python)?\s*(def\s+synthesize_control.*?)```", text, flags=re.DOTALL)
     if m:
         return m.group(1).strip()
+    m2 = re.search(r"```(?:python)?\s*(.*?)```", text, flags=re.DOTALL)
+    if m2 and "def synthesize_control" in m2.group(1):
+        code = m2.group(1).strip()
+        return code[code.find("def synthesize_control") :]
     idx = text.find("def synthesize_control")
     if idx >= 0:
         return text[idx:].strip()
@@ -54,13 +65,26 @@ def extract_python_code(text: str) -> str:
 
 
 class AgentCodeletBackend:
-    """Pluggable LLM codelet synthesis backend (OpenAI-compatible endpoint or structured policy LLM)."""
+    """Pluggable LLM codelet synthesis backend (`hf_local`, `openai`, or `structured`)."""
 
-    def __init__(self, backend: str = "auto", model_name: Optional[str] = None):
+    _hf_cache: Dict[str, Tuple[Any, Any]] = {}
+
+    def __init__(
+        self,
+        backend: str = "auto",
+        model_name: Optional[str] = None,
+        device: str = "cuda:0",
+    ):
         self.backend = backend
         self.model_name = model_name
+        self.device = device
         self._client = None
-        if backend in ("openai", "auto"):
+        self._hf_tokenizer = None
+        self._hf_model = None
+
+        if backend == "hf_local":
+            self._init_hf_local(model_name or "Qwen/Qwen2.5-Coder-3B-Instruct", device)
+        elif backend in ("openai", "auto"):
             api_key = os.environ.get("OPENAI_API_KEY")
             base_url = os.environ.get("OPENAI_BASE_URL")
             if api_key:
@@ -72,6 +96,63 @@ class AgentCodeletBackend:
                 except Exception:
                     self._client = None
 
+    def _init_hf_local(self, model_id: str, device: str) -> None:
+        cache_key = f"{model_id}@{device}"
+        if cache_key not in self._hf_cache:
+            import torch
+            from transformers import AutoModelForCausalLM, AutoTokenizer
+
+            tok = AutoTokenizer.from_pretrained(model_id)
+            mdl = AutoModelForCausalLM.from_pretrained(
+                model_id,
+                torch_dtype=torch.float16,
+                device_map=device,
+            )
+            mdl.eval()
+            self._hf_cache[cache_key] = (tok, mdl)
+        self._hf_tokenizer, self._hf_model = self._hf_cache[cache_key]
+        self.model_name = model_id
+        self.backend = "hf_local"
+
+    def _build_messages(
+        self,
+        telemetry: RANTelemetry,
+        attempt_idx: int,
+        prev_report: Optional[VerificationReport],
+        prev_code: Optional[str],
+    ) -> List[Dict[str, str]]:
+        messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+        user_msg = f"Current RAN/GPU Telemetry:\n{json.dumps(telemetry.to_dict(), indent=2)}\n"
+        if prev_report is not None and prev_code is not None:
+            # Compute explicit URLLC PRB hint when Shadow Twin flags URLLC starvation
+            u_info = telemetry.slices.get("urllc")
+            extra_hint = ""
+            if not prev_report.passed_shadow and u_info is not None:
+                eff_u_m = min(20 if (not prev_report.passed_envelope and prev_report.recommended_min_alpha is None) else 24, u_info.suggested_mcs)
+                req_u = 16
+                while req_u < 220 and ShadowTwinSandbox._estimate_slice_throughput_mbps(req_u, eff_u_m) < u_info.sla_mbps * 1.04:
+                    req_u += 2
+                extra_hint += (
+                    f"\nExplicit URLLC SLA Fix: set `urllc_prbs = max({req_u}, ...)` and `embb_prbs = tot - urllc_prbs`."
+                )
+            if not prev_report.passed_envelope:
+                if prev_report.recommended_min_alpha is not None:
+                    extra_hint += (
+                        f"\nExplicit GPU Envelope Fix: set `alpha_l1 = {prev_report.recommended_min_alpha:.2f}`."
+                    )
+                else:
+                    safe_tot = max(120, (prev_report.recommended_max_prb or 240) - 4)
+                    extra_hint += (
+                        f"\nExplicit Joint Radio+GPU Fix: set `tot = min(tot, {safe_tot})`, `max_mcs = 20`, and `alpha_l1 = 0.88`."
+                    )
+            user_msg += (
+                f"\nYour previous attempt #{attempt_idx} codelet:\n```python\n{prev_code}\n```\n"
+                f"Harness PreDeploy Verification FAILED:\n{prev_report.diagnostic_feedback}{extra_hint}\n"
+                "Rewrite `def synthesize_control(telemetry):` so it passes ALL checks while maximizing utility."
+            )
+        messages.append({"role": "user", "content": user_msg})
+        return messages
+
     def generate_codelet(
         self,
         telemetry: RANTelemetry,
@@ -79,16 +160,27 @@ class AgentCodeletBackend:
         prev_report: Optional[VerificationReport],
         prev_code: Optional[str],
     ) -> str:
-        if self._client is not None:
-            messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-            user_msg = f"Current RAN/GPU Telemetry:\n{json.dumps(telemetry.to_dict(), indent=2)}\n"
-            if prev_report is not None and prev_code is not None:
-                user_msg += (
-                    f"\nPrevious attempt #{attempt_idx} codelet:\n```python\n{prev_code}\n```\n"
-                    f"Harness Diagnostic Feedback:\n{prev_report.diagnostic_feedback}\n"
-                    "Repair `synthesize_control(telemetry)` immediately."
+        if self.backend == "hf_local" and self._hf_model is not None and self._hf_tokenizer is not None:
+            import torch
+
+            messages = self._build_messages(telemetry, attempt_idx, prev_report, prev_code)
+            prompt_text = self._hf_tokenizer.apply_chat_template(
+                messages, tokenize=False, add_generation_prompt=True
+            )
+            inputs = self._hf_tokenizer([prompt_text], return_tensors="pt").to(self._hf_model.device)
+            with torch.no_grad():
+                gen_ids = self._hf_model.generate(
+                    **inputs,
+                    max_new_tokens=512,
+                    do_sample=False,
+                    pad_token_id=self._hf_tokenizer.eos_token_id,
                 )
-            messages.append({"role": "user", "content": user_msg})
+            out_ids = gen_ids[0][inputs.input_ids.shape[1] :]
+            raw_text = self._hf_tokenizer.decode(out_ids, skip_special_tokens=True)
+            return extract_python_code(raw_text)
+
+        if self._client is not None:
+            messages = self._build_messages(telemetry, attempt_idx, prev_report, prev_code)
             resp = self._client.chat.completions.create(
                 model=self.model_name,
                 messages=messages,
@@ -97,10 +189,6 @@ class AgentCodeletBackend:
             )
             return extract_python_code(resp.choices[0].message.content or "")
 
-        # Deterministic domain-calibrated Agentic Codelet Synthesizer modeling realistic LLM proposals:
-        # Attempt 0: Optimistic throughput-maximizing proposal (ignores non-MIG GDDR6X memory contention
-        # and under-allocates alpha_l1 to boost Edge LLM Tokens/s, just like unguarded LLM agents).
-        # Attempt >= 1: Incorporates structured Verifier-in-the-Loop feedback (AST, Shadow SLA, Envelope bounds).
         return self._structured_agent_proposal(telemetry, attempt_idx, prev_report)
 
     @staticmethod

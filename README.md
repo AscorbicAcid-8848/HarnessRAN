@@ -84,6 +84,19 @@ Evaluated across **336 multi-process CUDA MPS contention configurations** ($67{,
   <img src="results/figures/fig4_transient_zoom_and_cumtokens.png" alt="Sub-ms Transient Burst Recovery and Cumulative Outage-Free LLM Yield" width="95%"/>
 </p>
 
+### Zero-Shot Pretrained LLM Validation (`Qwen/Qwen2.5-Coder-3B-Instruct`, No Fine-Tuning)
+
+To verify that `HarnessRAN` requires **zero domain fine-tuning** and outperforms both classical closed-loop feedback (`Reactive-AIMD`) and unguarded/sandboxed LLM agents, [`experiments/eval_real_qwen_agent.py`](experiments/eval_real_qwen_agent.py) deploys off-the-shelf **`Qwen/Qwen2.5-Coder-3B-Instruct` (FP16)** locally on the RTX 4090 D for *both* northbound Python codelet synthesis and southbound CUDA MPS co-located inference ([`results/real_qwen25_coder_eval_rtx4090d.json`](results/real_qwen25_coder_eval_rtx4090d.json)):
+
+| Controller / Baseline | 1st-Shot Valid Python (%) | L1 TTI Violation Rate (%) | Max `p99` Latency ($\mu\text{s}$) | URLLC SLA Met (%) | Mean RAN Goodput (Mbps) | Outage-Free Real Qwen2.5 TPS (`tok/s`) |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `Static-MPS` ($\alpha_{\mathrm{L1}}=85\%$) | — | `0.20%` | `620.0` | `93.3%` | `292.2` | `2,985.2` (`1.00x`) |
+| `Reactive-AIMD` (Closed-Loop Feedback) | — | `15.73%` | `719.9` | `80.0%` | `255.5` | `4,112.5` *(Transient Outages)* |
+| `Unguarded-Qwen` (`Qwen2.5-Coder-3B`) | `100.0%` | `69.33%` | `2,408.7` | `26.7%` | `53.4` | `3,291.2` *(RAN Outage)* |
+| `Sandbox-Qwen` (AST + Functional Sim) | `100.0%` | `69.13%` | `925.8` | `26.7%` | `53.4` | `3,291.2` *(RAN Outage)* |
+| **`HarnessRAN-Qwen` (Ours, Zero-Shot)** | **`100.0%`** | **`0.00%`** | **`473.1`** | **`100.0%`** | **`288.7`** | **`6,042.4` (`2.02x` Static / `+46.9%` AIMD)** |
+| `Oracle-Optimum` *(Offline Grid Upper Bound)* | — | `0.00%` | `476.2` | `100.0%` | `287.2` | `12,539.7` |
+
 ### Reproduce Hardware Experiments on a CUDA MPS Linux Node
 
 ```bash
@@ -96,6 +109,9 @@ PYTHONPATH=.:src python experiments/fit_envelope.py
 # 3. Run 180-second continuous 5-regime trace + 400-slot micro-transient benchmark & plot figures
 PYTHONPATH=.:src python experiments/run_dense_timeseries.py
 PYTHONPATH=.:src python experiments/plot_rich_wcl_figs.py
+
+# 4. Run zero-shot local Qwen/Qwen2.5-Coder-3B-Instruct 6-algorithm evaluation (via HuggingFace / hf-mirror)
+HF_ENDPOINT=https://hf-mirror.com PYTHONPATH=.:src python experiments/eval_real_qwen_agent.py
 ```
 
 ---

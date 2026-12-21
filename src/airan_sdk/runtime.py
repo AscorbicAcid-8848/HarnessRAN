@@ -165,9 +165,9 @@ class HarnessRANRuntime:
                 eff_mcs, action.alpha_l1, lam_ai, telemetry.tti_deadline_us
             )
         else:
-            # Joint Radio+GPU repair: compute certified PRB ceiling at alpha_l1=0.85, capped MCS<=20
+            # Joint Radio+GPU repair: compute certified PRB ceiling at alpha_l1=0.88, capped MCS<=20
             max_prb = self.envelope.solve_max_safe_prbs(
-                min(eff_mcs, 20), 0.85, lam_ai, telemetry.tti_deadline_us
+                min(eff_mcs, 20), 0.88, lam_ai, telemetry.tti_deadline_us
             )
 
         # Mode-dependent PreDeploy gating
@@ -207,7 +207,11 @@ class HarnessRANRuntime:
             feedback = (
                 "[Sandbox-Only CERTIFIED]"
                 if passed_shadow
-                else "[PreDeploy Shadow REJECTED] " + "; ".join(shadow_errors)
+                else (
+                    f"[PreDeploy Shadow REJECTED on returned action "
+                    f"{{'prb_alloc': {action.prb_alloc}, 'max_mcs': {action.max_mcs}, 'alpha_l1': {action.alpha_l1}}}] "
+                    + "; ".join(shadow_errors)
+                )
             )
             return (action if passed_shadow else None), VerificationReport(
                 certified=passed_shadow,
@@ -240,7 +244,7 @@ class HarnessRANRuntime:
             alpha_hint = (
                 f"increase alpha_l1 >= {min_alpha:.2f}"
                 if min_alpha is not None
-                else "increase alpha_l1 >= 0.80 and reduce total PRBs/MCS"
+                else f"set alpha_l1 = 0.88, cap max_mcs <= 20, and cap total PRBs <= {max_prb}"
             )
             feedback_parts.append(
                 f"[PreDeploy Stage-2 Envelope REJECTED] Predicted (1-eps) L1 tail latency "
@@ -253,7 +257,9 @@ class HarnessRANRuntime:
             )
         if not passed_shadow:
             feedback_parts.append(
-                "[PreDeploy Stage-3 Shadow Twin REJECTED] " + "; ".join(shadow_errors)
+                f"[PreDeploy Stage-3 Shadow Twin REJECTED on returned action "
+                f"{{'prb_alloc': {action.prb_alloc}, 'max_mcs': {action.max_mcs}, 'alpha_l1': {action.alpha_l1}}}] "
+                + "; ".join(shadow_errors)
             )
         if certified:
             feedback_parts.append(
