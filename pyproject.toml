@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "airan-sdk"
+version = "0.1.0"
+description = "Declarative Agent SDK, MCP Server, and Deadline-Certified Harness Runtime for GPU-Shared Open AI-RAN"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+]
+
+[project.scripts]
+airan-mcp = "airan_sdk.mcp_server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

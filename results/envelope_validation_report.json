@@ -1,0 +1,26 @@
+{
+  "n_calibration": 235,
+  "n_test": 101,
+  "epsilon": 0.005,
+  "params": {
+    "t0_us": 186.1337,
+    "c_fft": 0.0,
+    "c_sm": 0.4497,
+    "gamma": 1.1095,
+    "c_bw0": 0.0,
+    "c_bw": 1.3986,
+    "eta_m": 0.05,
+    "beta_alpha": 3.0,
+    "lambda_0": 0.1,
+    "sigma_0": 17.8966,
+    "sigma_1": 0.0675,
+    "sigma_2": 0.2094,
+    "q_conf": 4.3816,
+    "delta_conf_us": 0.0
+  },
+  "test_mean_r2": 0.9734,
+  "test_mean_mae_us": 22.29,
+  "test_p99_upper_coverage": 0.9703,
+  "test_unsafe_interception_recall": 1.0,
+  "test_mean_bound_tightness_gap_us": 91.01
+}

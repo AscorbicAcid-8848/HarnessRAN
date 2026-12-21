@@ -1,0 +1,245 @@
+\documentclass[tikz,border=10pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc,shadows.blur}
+
+% Color Palette (Clean Modern Systems & Standards Blueprint)
+\definecolor{agentBg}{HTML}{FFF4E6}
+\definecolor{agentBorder}{HTML}{D9480F}
+\definecolor{sdkBg}{HTML}{EDF2FF}
+\definecolor{sdkBorder}{HTML}{1C7ED6}
+\definecolor{stageBg}{HTML}{FFFFFF}
+\definecolor{breakerBg}{HTML}{FFF5F5}
+\definecolor{breakerBorder}{HTML}{C92A2A}
+\definecolor{adaptBg}{HTML}{E6FCF5}
+\definecolor{adaptBorder}{HTML}{087F5B}
+\definecolor{ranBg}{HTML}{F1F3F5}
+\definecolor{ranBorder}{HTML}{495057}
+\definecolor{gpuBg}{HTML}{F3F0FF}
+\definecolor{gpuBorder}{HTML}{5F3DC4}
+\definecolor{protoTag}{HTML}{1864AB}
+\definecolor{timeBg}{HTML}{343A40}
+
+\begin{document}
+\begin{tikzpicture}[
+    >=Stealth,
+    node distance=0.4cm and 0.45cm,
+    card/.style={
+        draw=#1,
+        line width=1.0pt,
+        rounded corners=4pt,
+        fill=white,
+        align=center,
+        inner sep=5pt
+    },
+    badge/.style={
+        draw=#1!80!black,
+        fill=#1!14,
+        rounded corners=2.5pt,
+        inner xsep=4pt,
+        inner ysep=2pt,
+        font=\scriptsize\bfseries,
+        text=#1!90!black,
+        align=center
+    },
+    pbox/.style={
+        draw=adaptBorder,
+        fill=white,
+        line width=0.9pt,
+        rounded corners=3.5pt,
+        minimum width=3.95cm,
+        minimum height=1.65cm,
+        align=center,
+        inner sep=4pt,
+        font=\scriptsize
+    },
+    sbox/.style={
+        draw=sdkBorder,
+        fill=stageBg,
+        line width=0.9pt,
+        rounded corners=3.5pt,
+        minimum width=3.35cm,
+        minimum height=1.22cm,
+        align=center,
+        inner sep=3.5pt,
+        font=\scriptsize
+    },
+    arr/.style={-{Stealth[length=2.3mm,width=1.6mm]}, line width=0.95pt},
+    biarr/.style={{Stealth[length=2.2mm,width=1.5mm]}-{Stealth[length=2.2mm,width=1.5mm]}, line width=0.95pt}
+]
+
+% ============================================================================
+% LEFT TIMESCALE SIDEBAR
+% ============================================================================
+\node[fill=agentBorder!90, text=white, rounded corners=3pt, minimum width=1.90cm, minimum height=1.80cm, align=center, font=\scriptsize\bfseries] (ts1) at (-9.65, 7.55) {Non-RT /\\Agent Loop\\[2pt]{\normalfont\tiny $100\,\text{ms}\text{--}10\,\text{s}$}};
+
+\node[fill=sdkBorder!92, text=white, rounded corners=3pt, minimum width=1.90cm, minimum height=3.45cm, align=center, font=\scriptsize\bfseries] (ts2) at (-9.65, 3.65) {Near-RT\\Synthesis \&\\Verification\\[2pt]{\normalfont\tiny $0.5\text{--}5\,\text{ms}$ Hook}\\{\normalfont\tiny $10\,\text{ms}\text{--}1\,\text{s}$ Epoch}};
+
+\node[fill=adaptBorder!92, text=white, rounded corners=3pt, minimum width=1.90cm, minimum height=2.20cm, align=center, font=\scriptsize\bfseries] (ts3) at (-9.65, -0.45) {Standard\\Protocol\\Adaptation\\[2pt]{\normalfont\tiny Wire PDUs \& IPC}};
+
+\node[fill=gpuBorder!92, text=white, rounded corners=3pt, minimum width=1.90cm, minimum height=2.75cm, align=center, font=\scriptsize\bfseries] (ts4) at (-9.65, -4.35) {Hard Real-Time\\PHY \& GPU\\[2pt]{\normalfont\tiny $\tau_{\mathrm{TTI}} = 500\,\mu\text{s}$}\\{\normalfont\tiny ($\mu\!=\!1$ Slot Tick)}};
+
+\draw[-{Stealth[length=2.6mm]}, line width=1.2pt, draw=black!60] (-11.05, 8.45) -- node[sloped, above=2pt, font=\scriptsize\bfseries, text=black!75]{Decreasing Control Latency / Tighter Determinism} (-11.05, -5.70);
+
+% ============================================================================
+% TIER 1: NORTHBOUND AGENTIC AI & O-RAN SMO INTENT PLANE
+% ============================================================================
+\node[card=ranBorder, fill=white, minimum width=4.35cm, minimum height=1.30cm, font=\scriptsize] (smo) at (-5.95, 7.45) {
+    \textbf{\footnotesize O-RAN SMO \& Non-RT RIC}\\[2pt]
+    Slice URLLC SLA ($R_{\mathrm{urllc}}^{\mathrm{SLA}}$), Tolerance $\epsilon$,\\
+    Offline PM Calibration Trace $\mathcal{D}_{\mathrm{cal}}$
+};
+
+\node[card=agentBorder, fill=white, minimum width=11.35cm, minimum height=1.30cm, font=\scriptsize] (agent) at (2.80, 7.45) {
+    \textbf{\footnotesize Autonomous Coding / RAN Agent (OpenCode SDK / Claude Code / MCP Host)}\\[2pt]
+    Intent Decomposition $\;\longrightarrow\;$ Tool Discovery (\texttt{tools/list}) $\;\longrightarrow\;$ Codelet Synthesis (\texttt{synthesize\_control})
+};
+\coordinate (t1top) at (-8.10, 8.55);
+
+\begin{scope}[on background layer]
+    \node[draw=agentBorder!75, fill=agentBg, line width=1.1pt, rounded corners=6pt,
+          fit=(smo)(agent)(t1top), inner sep=7pt] (tier1) {};
+\end{scope}
+\node[anchor=north west, font=\footnotesize\bfseries, text=agentBorder!90!black] at ([xshift=6pt,yshift=-4pt]tier1.north west)
+    {1. Northbound Agentic AI \& Management Plane};
+
+% ============================================================================
+% TIER 2: AIRAN-SDK & HARNESSRAN DETERMINISTIC MIDDLEWARE
+% ============================================================================
+\node[badge=sdkBorder, minimum width=4.8cm, minimum height=0.66cm] (mcp1) at (-5.45, 4.45)
+    {\texttt{ran\_telemetry\_snapshot()} {\normalfont\tiny [MCP]}};
+\node[badge=sdkBorder, minimum width=4.8cm, minimum height=0.66cm] (mcp2) at (0.10, 4.45)
+    {\texttt{phy\_envelope\_verify()} {\normalfont\tiny [MCP]}};
+\node[badge=sdkBorder, minimum width=5.3cm, minimum height=0.66cm] (mcp3) at (5.85, 4.45)
+    {\texttt{ran\_control\_deploy\_codelet()} {\normalfont\tiny [MCP]}};
+
+\node[sbox, minimum width=3.50cm] (st1) at (-6.15, 2.72) {
+    \textbf{Stage 1: Static AST Verifier}\\[2pt]
+    No imports / syscalls /\\unbounded loops ($<\!120\,\mu\text{s}$)
+};
+\node[sbox, minimum width=4.15cm, draw=sdkBorder!90!black, fill=blue!4] (st2) at (-1.85, 2.72) {
+    \textbf{Stage 2: Conformal Envelope}\\[2pt]
+    $\widehat{T}_{1-\epsilon}(b,m,\alpha_{\mathrm{L1}},\lambda_{\mathrm{AI}})\!\le\!500\,\mu\text{s}$\\
+    Bisection Bounds $(\alpha_{\min}^*, b_{\max}^*)$
+};
+\node[sbox, minimum width=3.55cm] (st3) at (2.45, 2.72) {
+    \textbf{Stage 3: Shadow-Twin Sim}\\[2pt]
+    $\sum_s b_s \le 273$ PRBs \&\\URLLC Slice SLA Dry-Run
+};
+\node[sbox, draw=breakerBorder, fill=breakerBg, minimum width=3.70cm] (st4) at (6.55, 2.72) {
+    \textbf{\textcolor{breakerBorder}{Stage 4: Sub-ms Breaker}}\\[2pt]
+    Monitors $T_{\mathrm{L1}} > 0.97\tau_{\mathrm{TTI}}$\\Atomic Rollback $\to \pi_{\mathrm{safe}}$
+};
+\coordinate (t2top) at (-7.90, 5.25);
+
+\draw[arr, draw=sdkBorder] (st1) -- (st2);
+\draw[arr, draw=sdkBorder] (st2) -- (st3);
+\draw[arr, draw=breakerBorder] (st3) -- (st4);
+
+\begin{scope}[on background layer]
+    \node[draw=sdkBorder, fill=sdkBg, line width=1.2pt, rounded corners=6pt,
+          fit=(mcp1)(mcp3)(st1)(st4)(t2top), inner sep=7pt] (tier2) {};
+\end{scope}
+\node[anchor=north west, font=\footnotesize\bfseries, text=sdkBorder!90!black] at ([xshift=6pt,yshift=-4pt]tier2.north west)
+    {2. \texttt{airan-sdk} MCP Server \& \textsc{HarnessRAN} Deterministic Guardrail Runtime};
+
+% Northbound Protocol Arrows (Tier 1 <-> Tier 2): exact box-edge to box-edge!
+\draw[arr, draw=ranBorder] (-5.40, 0 |- tier1.south) -- node[right=3pt, font=\tiny\bfseries, text=ranBorder, align=left]{O-RAN A1-P Policy\\\& O1 PM Trace} (-5.40, 0 |- tier2.north);
+\draw[biarr, draw=agentBorder!90!black] (-0.20, 0 |- tier1.south) -- node[right=3pt, font=\tiny\bfseries, text=agentBorder!90!black, align=left]{MCP JSON-RPC 2.0\\(\texttt{tools/list}, \texttt{tools/call})} (-0.20, 0 |- tier2.north);
+\draw[arr, draw=breakerBorder, line width=1.05pt] (4.85, 0 |- tier2.north) -- node[right=3pt, font=\tiny\bfseries, text=breakerBorder, align=left]{PreDeploy Hook Reject +\\Gradients $(\nabla\widehat{T}_{1-\epsilon}, \alpha_{\min}^*, b_{\max}^*)$} (4.85, 0 |- tier1.south);
+
+% ============================================================================
+% TIER 3: STANDARD PROTOCOL TRANSLATION & ADAPTER LAYER (airan_sdk.adapters)
+% ============================================================================
+\node[pbox, minimum width=3.85cm] (ad1) at (-6.00, -0.78) {
+    \textbf{\textcolor{adaptBorder}{ORANE2Adapter}}\\[2pt]
+    \textbf{O-RAN WG3 E2AP v3.0}\\
+    \texttt{E2SM-KPM v3.0} (SINR, Thp, PRB)\\
+    \texttt{E2SM-RC v2.0} (Style-2 RRM Quota)
+};
+\node[pbox, minimum width=3.85cm] (ad2) at (-1.75, -0.78) {
+    \textbf{\textcolor{adaptBorder}{InRANE3CodeletAdapter}}\\[2pt]
+    \textbf{O-RAN nGRG E3AP / dApp}\\
+    EdgeRIC / \texttt{jbpf} Codelet Hot-Load\\
+    SHA-256 Digest \& Sub-ms Ring
+};
+\node[pbox, minimum width=3.85cm] (ad3) at (2.50, -0.78) {
+    \textbf{\textcolor{adaptBorder}{SCF5GFAPIAdapter}}\\[2pt]
+    \textbf{SCF 5G FAPI 222.10.04 (P7)}\\
+    \texttt{SLOT.indication} ($500\,\mu\text{s}$ Tick)\\
+    \texttt{UL\_TTI.request} (\texttt{rbSize}, \texttt{mcs})
+};
+\node[pbox, minimum width=3.95cm] (ad4) at (6.75, -0.78) {
+    \textbf{\textcolor{adaptBorder}{CUDAMPSComputeAdapter}}\\[2pt]
+    \textbf{AI-RAN Shared-GPU IPC}\\
+    \texttt{nvidia-cuda-mps-control}\\
+    SM Quota $(\alpha_{\mathrm{L1}}, 1\!-\!\alpha_{\mathrm{L1}})$ \& \texttt{cuEvent}
+};
+\coordinate (t3top) at (-7.90, 0.52);
+
+\begin{scope}[on background layer]
+    \node[draw=adaptBorder, fill=adaptBg, line width=1.1pt, rounded corners=6pt,
+          fit=(ad1)(ad4)(t3top), inner sep=7pt] (tier3) {};
+\end{scope}
+\node[anchor=north west, font=\footnotesize\bfseries, text=adaptBorder!90!black] at ([xshift=6pt,yshift=-4pt]tier3.north west)
+    {3. Standard Protocol Adaptation Layer (\texttt{airan\_sdk.adapters})};
+
+% Arrows Tier 2 <-> Tier 3: exact box-edge to box-edge!
+\draw[biarr, draw=sdkBorder!85!black] (-6.00, 0 |- tier2.south) -- node[right=3pt, font=\tiny\bfseries, text=sdkBorder!90!black]{E2 KPM / RC} (-6.00, 0 |- tier3.north);
+\draw[biarr, draw=sdkBorder!85!black] (-1.75, 0 |- tier2.south) -- node[right=3pt, font=\tiny\bfseries, text=sdkBorder!90!black]{Certified Codelet} (-1.75, 0 |- tier3.north);
+\draw[biarr, draw=sdkBorder!85!black] (2.50, 0 |- tier2.south) -- node[right=3pt, font=\tiny\bfseries, text=sdkBorder!90!black]{PRB $b_s$, MCS $m$} (2.50, 0 |- tier3.north);
+\draw[biarr, draw=breakerBorder!85!black] (6.75, 0 |- tier2.south) -- node[right=3pt, font=\tiny\bfseries, text=breakerBorder!85!black]{MPS $\alpha_{\mathrm{L1}}^*$, $T_{\mathrm{L1}}$} (6.75, 0 |- tier3.north);
+
+% ============================================================================
+% TIER 4: SOUTHBOUND O-RAN PROTOCOL STACK & NON-MIG SHARED GPU HARDWARE
+% ============================================================================
+\node[card=ranBorder, fill=white, minimum width=6.15cm, minimum height=2.05cm, font=\scriptsize] (ranhw) at (-4.90, -4.62) {
+    \textbf{\footnotesize Open RAN Control \& L2/L3 (CPU)}\\[3pt]
+    \textbf{Near-RT RIC} (\texttt{FlexRIC} / \texttt{EdgeRIC}) $\;\leftrightarrow\;$ \textbf{O-DU}\\
+    (\texttt{OpenAirInterface} / \texttt{srsRAN OCUDU} MAC)\\[2pt]
+    {\tiny Enforces Slice PRB Quotas $\{b_{\mathrm{urllc}}, b_{\mathrm{embb}}\}$ \& FAPI P7}
+};
+\coordinate (t4atop) at (-7.90, -3.15);
+
+\node[card=gpuBorder, fill=white, minimum width=4.65cm, minimum height=1.50cm, font=\scriptsize] (gpul1) at (2.35, -4.38) {
+    \textbf{\textcolor{gpuBorder}{GPU 5G NR L1 ($\alpha_{\mathrm{L1}}$)}}\\[2pt]
+    NVIDIA Aerial \texttt{cuPHY} / \texttt{Sionna}\\
+    100\,MHz $16\text{Rx}\!\times\!4\text{Tx}$ PUSCH\\
+    {\tiny 4096-FFT $\to$ LMMSE $\to$ HARQ $\to$ LDPC}
+};
+
+\node[card=gpuBorder, fill=white, minimum width=4.15cm, minimum height=1.50cm, font=\scriptsize] (gpuai) at (7.05, -4.38) {
+    \textbf{\textcolor{gpuBorder}{Co-Located Edge AI ($1\!-\!\alpha_{\mathrm{L1}}$)}}\\[2pt]
+    \texttt{vLLM} / TensorRT-LLM / PyTorch\\
+    Continuous Prefill \& KV-Decode\\
+    {\tiny Active Concurrency $\lambda_{\mathrm{AI}}$ (AI-on-RAN)}
+};
+
+\node[draw=breakerBorder!80, fill=breakerBg, rounded corners=2.5pt, minimum width=9.15cm, minimum height=0.46cm, font=\tiny\bfseries, text=breakerBorder!90!black] (mem) at (4.60, -5.52) {
+    Unpartitioned L2 Cache \& GDDR6X Memory Bus (Non-MIG Contention Channel)
+};
+\coordinate (t4btop) at (0.05, -3.15);
+
+\begin{scope}[on background layer]
+    \node[draw=ranBorder, fill=ranBg, line width=1.1pt, rounded corners=6pt,
+          fit=(ranhw)(t4atop), inner sep=7pt] (tier4a) {};
+    \node[draw=gpuBorder, fill=gpuBg, line width=1.2pt, rounded corners=6pt,
+          fit=(gpul1)(gpuai)(mem)(t4btop), inner sep=7pt] (tier4b) {};
+\end{scope}
+\node[anchor=north west, font=\scriptsize\bfseries, text=ranBorder] at ([xshift=6pt,yshift=-4pt]tier4a.north west)
+    {4a. Open RAN Host Stack};
+\node[anchor=north west, font=\scriptsize\bfseries, text=gpuBorder] at ([xshift=6pt,yshift=-4pt]tier4b.north west)
+    {4b. Non-MIG Shared Edge GPU (CUDA MPS — RTX 4090 D / L4 / L40S)};
+
+% Arrows Tier 3 <-> Tier 4 & FAPI horizontal bridge: exact box-edge to box-edge!
+\draw[biarr, draw=adaptBorder!90!black] (-6.00, 0 |- tier3.south) -- node[right=3pt, font=\tiny\bfseries]{SCTP / E2AP} (-6.00, 0 |- tier4a.north);
+\draw[biarr, draw=adaptBorder!90!black] (-2.45, 0 |- tier3.south) -- node[right=3pt, font=\tiny\bfseries]{E3 / IPC Socket} (-2.45, 0 |- tier4a.north);
+\draw[arr, draw=adaptBorder!90!black] (2.50, 0 |- tier3.south) -- node[right=3pt, font=\tiny\bfseries]{FAPI P7} (2.50, 0 |- tier4b.north);
+\draw[biarr, draw=gpuBorder!90!black] (6.75, 0 |- tier3.south) -- node[right=3pt, font=\tiny\bfseries]{MPS Pipe / NVML} (6.75, 0 |- tier4b.north);
+\draw[biarr, draw=ranBorder!90!black, dashed] (tier4a.east |- gpul1.west) -- node[above=2pt, font=\tiny\bfseries]{FAPI} node[below=2pt, font=\tiny]{P5/P7} (tier4b.west |- gpul1.west);
+
+\end{tikzpicture}
+\end{document}

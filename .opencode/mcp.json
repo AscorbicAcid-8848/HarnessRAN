@@ -1,0 +1,13 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "airan-harness": {
+      "type": "local",
+      "command": ["python", "-m", "airan_sdk.mcp_server"],
+      "environment": {
+        "PYTHONPATH": "src"
+      },
+      "enabled": true
+    }
+  }
+}

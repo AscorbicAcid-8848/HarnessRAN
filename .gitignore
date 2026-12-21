@@ -1,0 +1,36 @@
+# Byte-compiled / optimized / virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# LaTeX intermediate build artifacts (keep .tex, .bib, and final .pdf)
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+
+# Local research manuscripts, survey notes & agent workspace config (not pushed to code repo)
+paper/
+literature/
+AGENTS.md
+docs/survey-*.md
+docs/wcl-*.md
+
+# OS / Editor metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
